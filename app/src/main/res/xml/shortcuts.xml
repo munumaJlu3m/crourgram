@@ -1,0 +1,12 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="crour_settings"
+        android:shortcutShortLabel="@string/shortcut_settings">
+        <intent
+            android:action="com.crourgram.OPEN_SETTINGS"
+            android:targetClass="com.crourgram.app.MainActivity"
+            android:targetPackage="com.crourgram.app" />
+    </shortcut>
+</shortcuts>
