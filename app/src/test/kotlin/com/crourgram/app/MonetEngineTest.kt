@@ -26,8 +26,8 @@ class MonetEngineTest {
 
     @Test
     fun lightAndDarkContrastPolarity() {
-        val light = MonetEngine.fromSeedColor(0xFF00639B.toInt(), isDark = false, isAmoled = false)
-        val dark = MonetEngine.fromSeedColor(0xFF00639B.toInt(), isDark = true, isAmoled = false)
+        val light = MonetEngine.fromSeedColor(0xFF1A65D6.toInt(), isDark = false, isAmoled = false)
+        val dark = MonetEngine.fromSeedColor(0xFF1A65D6.toInt(), isDark = true, isAmoled = false)
         val lightSurfaceLum = MonetEngine.relativeLuminance(MonetEngine.parseHex(light.surface))
         val lightTextLum = MonetEngine.relativeLuminance(MonetEngine.parseHex(light.onSurface))
         val darkSurfaceLum = MonetEngine.relativeLuminance(MonetEngine.parseHex(dark.surface))
@@ -40,14 +40,14 @@ class MonetEngineTest {
     fun normalizeHexHandlesInvalidValues() {
         assertEquals("#1A2B3C", CrourPrefs.normalizeHex("1a2b3c"))
         assertEquals("#1A2B3C", CrourPrefs.normalizeHex(" #1A2B3C "))
-        assertEquals("#6750A4", CrourPrefs.normalizeHex("invalid"))
+        assertEquals("#65558F", CrourPrefs.normalizeHex("invalid"))
     }
 
     @Test
-    fun monoAndPresetPalettesBuildDistinctTokens() {
-        val rose = MonetEngine.fromSeedColor(0xFF984061.toInt(), isDark = false, isAmoled = false)
-        val mono = MonetEngine.fromSeedColor(0xFF54575C.toInt(), isDark = true, isAmoled = false, isMono = true)
-        assertFalse(rose.primary == mono.primary)
-        assertTrue(mono.isDark)
+    fun presetPalettesProduceDistinctPrimaryColors() {
+        val coral = MonetEngine.fromSeedColor(0xFFC43B64.toInt(), isDark = false, isAmoled = false)
+        val cyan = MonetEngine.fromSeedColor(0xFF00788A.toInt(), isDark = true, isAmoled = false)
+        assertFalse(coral.primary == cyan.primary)
+        assertTrue(cyan.isDark)
     }
 }

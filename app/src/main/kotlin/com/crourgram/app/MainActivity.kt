@@ -333,10 +333,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShortcutIntent(intent: Intent?) {
-        if (intent?.action == ACTION_OPEN_SETTINGS && pageReady) {
-            intent.action = Intent.ACTION_MAIN
-            webView.post {
-                webView.evaluateJavascript("window.__crourOpenSettings&&window.__crourOpenSettings();", null)
+        if (intent?.action == ACTION_OPEN_SETTINGS) {
+            if (pageReady) {
+                intent.action = Intent.ACTION_MAIN
+                webView.post {
+                    webView.evaluateJavascript("window.__crourOpenSettings&&window.__crourOpenSettings();", null)
+                }
+            } else {
+                webView.postDelayed({
+                    if (intent.action == ACTION_OPEN_SETTINGS) {
+                        webView.evaluateJavascript("if(document.body&&window.__crourOpenSettings){window.__crourOpenSettings();}", null)
+                    }
+                }, 400)
             }
         }
     }

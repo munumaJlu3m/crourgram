@@ -17,7 +17,9 @@ data class MonetTokens(
     val onPrimaryContainer: String,
     val secondaryContainer: String,
     val onSecondaryContainer: String,
-    val tertiaryAccent: String,
+    val tertiary: String,
+    val tertiaryContainer: String,
+    val onTertiaryContainer: String,
     val surface: String,
     val surfaceLow: String,
     val surfaceContainer: String,
@@ -39,7 +41,9 @@ data class MonetTokens(
         put("onPrimaryContainer", onPrimaryContainer)
         put("secondaryContainer", secondaryContainer)
         put("onSecondaryContainer", onSecondaryContainer)
-        put("tertiaryAccent", tertiaryAccent)
+        put("tertiary", tertiary)
+        put("tertiaryContainer", tertiaryContainer)
+        put("onTertiaryContainer", onTertiaryContainer)
         put("surface", surface)
         put("surfaceLow", surfaceLow)
         put("surfaceContainer", surfaceContainer)
@@ -57,12 +61,12 @@ data class MonetTokens(
 object MonetEngine {
 
     private val PRESET_SEEDS = mapOf(
-        "lavender" to 0xFF6750A4.toInt(),
-        "sage" to 0xFF386A45.toInt(),
-        "terracotta" to 0xFF9C4132.toInt(),
-        "ocean" to 0xFF00639B.toInt(),
-        "rose" to 0xFF984061.toInt(),
-        "mono" to 0xFF54575C.toInt()
+        "violet" to 0xFF6750A4.toInt(),
+        "cobalt" to 0xFF1A65D6.toInt(),
+        "mint" to 0xFF0E7A57.toInt(),
+        "coral" to 0xFFC43B64.toInt(),
+        "amber" to 0xFFB85E00.toInt(),
+        "cyan" to 0xFF00788A.toInt()
     )
 
     fun resolveDarkFlag(themeMode: String, systemDark: Boolean): Boolean = when (themeMode) {
@@ -79,32 +83,36 @@ object MonetEngine {
         }
         val seedColor = when (prefs.palette) {
             "custom" -> parseHex(prefs.customHex)
-            "dynamic" -> PRESET_SEEDS["lavender"]!!
-            else -> PRESET_SEEDS[prefs.palette] ?: PRESET_SEEDS["lavender"]!!
+            "dynamic" -> PRESET_SEEDS["violet"]!!
+            else -> PRESET_SEEDS[prefs.palette] ?: PRESET_SEEDS["violet"]!!
         }
-        val isMono = prefs.palette == "mono"
-        return fromSeedColor(seedColor, isDark, isAmoled, isMono)
+        return fromSeedColor(seedColor, isDark, isAmoled)
     }
 
     fun getSwatchHexes(context: Context, prefs: CrourPrefs): JSONObject {
         val dynamicColor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.getColor(android.R.color.system_accent1_500)
+            val raw = context.getColor(android.R.color.system_accent1_500)
+            val hsl = rgbToHsl(raw)
+            if (hsl[1] < 0.38f) hslToRgb(hsl[0], 0.62f, 0.50f) else raw
         } else {
-            PRESET_SEEDS["lavender"]!!
+            PRESET_SEEDS["violet"]!!
         }
         return JSONObject().apply {
             put("dynamic", toHex(dynamicColor))
-            put("lavender", toHex(PRESET_SEEDS["lavender"]!!))
-            put("sage", toHex(PRESET_SEEDS["sage"]!!))
-            put("terracotta", toHex(PRESET_SEEDS["terracotta"]!!))
-            put("ocean", toHex(PRESET_SEEDS["ocean"]!!))
-            put("rose", toHex(PRESET_SEEDS["rose"]!!))
-            put("mono", toHex(PRESET_SEEDS["mono"]!!))
+            put("violet", toHex(PRESET_SEEDS["violet"]!!))
+            put("cobalt", toHex(PRESET_SEEDS["cobalt"]!!))
+            put("mint", toHex(PRESET_SEEDS["mint"]!!))
+            put("coral", toHex(PRESET_SEEDS["coral"]!!))
+            put("amber", toHex(PRESET_SEEDS["amber"]!!))
+            put("cyan", toHex(PRESET_SEEDS["cyan"]!!))
             put("custom", CrourPrefs.normalizeHex(prefs.customHex))
         }
     }
 
     private fun fromSystemMonet(context: Context, isDark: Boolean, isAmoled: Boolean): MonetTokens {
+        val rawAccent = context.getColor(android.R.color.system_accent1_500)
+        val hsl = rgbToHsl(rawAccent)
+        val boostedSeed = if (hsl[1] < 0.38f) hslToRgb(hsl[0], 0.62f, 0.50f) else rawAccent
         val a1_100 = context.getColor(android.R.color.system_accent1_100)
         val a1_200 = context.getColor(android.R.color.system_accent1_200)
         val a1_600 = context.getColor(android.R.color.system_accent1_600)
@@ -114,8 +122,11 @@ object MonetEngine {
         val a2_100 = context.getColor(android.R.color.system_accent2_100)
         val a2_700 = context.getColor(android.R.color.system_accent2_700)
         val a2_900 = context.getColor(android.R.color.system_accent2_900)
+        val a3_100 = context.getColor(android.R.color.system_accent3_100)
         val a3_200 = context.getColor(android.R.color.system_accent3_200)
         val a3_600 = context.getColor(android.R.color.system_accent3_600)
+        val a3_700 = context.getColor(android.R.color.system_accent3_700)
+        val a3_900 = context.getColor(android.R.color.system_accent3_900)
         val n1_10 = context.getColor(android.R.color.system_neutral1_10)
         val n1_50 = context.getColor(android.R.color.system_neutral1_50)
         val n1_100 = context.getColor(android.R.color.system_neutral1_100)
@@ -127,12 +138,16 @@ object MonetEngine {
         val n2_700 = context.getColor(android.R.color.system_neutral2_700)
         val n2_800 = context.getColor(android.R.color.system_neutral2_800)
 
+        if (hsl[1] < 0.38f) {
+            return fromSeedColor(boostedSeed, isDark, isAmoled)
+        }
+
         return if (!isDark) {
-            val surface = mix(n1_10, a1_100, 0.02f)
-            val surfaceLow = mix(n1_50, n1_100, 0.30f)
-            val surfaceContainer = mix(n1_100, n2_100, 0.35f)
-            val surfaceHigh = mix(n2_100, n1_100, 0.55f)
-            val surfaceHighest = mix(n2_200, n2_100, 0.45f)
+            val surface = mix(n1_10, a1_100, 0.05f)
+            val surfaceLow = mix(n1_50, a1_100, 0.14f)
+            val surfaceContainer = mix(n1_100, a1_100, 0.18f)
+            val surfaceHigh = mix(n2_100, a1_100, 0.24f)
+            val surfaceHighest = mix(n2_200, a1_200, 0.22f)
             MonetTokens(
                 isDark = false,
                 isAmoled = false,
@@ -143,7 +158,9 @@ object MonetEngine {
                 onPrimaryContainer = toHex(a1_900),
                 secondaryContainer = toHex(a2_100),
                 onSecondaryContainer = toHex(a2_900),
-                tertiaryAccent = toHex(a3_600),
+                tertiary = toHex(a3_600),
+                tertiaryContainer = toHex(a3_100),
+                onTertiaryContainer = toHex(a3_900),
                 surface = toHex(surface),
                 surfaceLow = toHex(surfaceLow),
                 surfaceContainer = toHex(surfaceContainer),
@@ -152,27 +169,29 @@ object MonetEngine {
                 onSurface = toHex(n1_900),
                 onSurfaceVariant = toHex(n2_700),
                 outline = toHex(n2_600),
-                outlineVariant = toHex(mix(n2_200, surface, 0.35f)),
+                outlineVariant = toHex(mix(n2_200, surface, 0.45f)),
                 error = "#B3261E",
                 onError = "#FFFFFF"
             )
         } else if (isAmoled) {
             val baseBlack = 0xFF000000.toInt()
-            val surfaceLow = mix(baseBlack, n1_900, 0.42f)
-            val surfaceContainer = mix(baseBlack, n1_900, 0.72f)
-            val surfaceHigh = mix(n1_900, n2_800, 0.38f)
-            val surfaceHighest = mix(n2_800, n2_700, 0.30f)
+            val surfaceLow = mix(baseBlack, mix(n1_900, a1_900, 0.12f), 0.55f)
+            val surfaceContainer = mix(baseBlack, mix(n1_900, a1_900, 0.16f), 0.85f)
+            val surfaceHigh = mix(n1_900, mix(n2_800, a1_800, 0.14f), 0.50f)
+            val surfaceHighest = mix(n2_800, mix(n2_700, a1_700, 0.14f), 0.45f)
             MonetTokens(
                 isDark = true,
                 isAmoled = true,
                 surfaceInt = baseBlack,
                 primary = toHex(a1_200),
                 onPrimary = toHex(a1_800),
-                primaryContainer = toHex(mix(a1_700, a1_800, 0.35f)),
+                primaryContainer = toHex(a1_700),
                 onPrimaryContainer = toHex(a1_100),
-                secondaryContainer = toHex(mix(a2_700, baseBlack, 0.25f)),
+                secondaryContainer = toHex(mix(a2_700, baseBlack, 0.18f)),
                 onSecondaryContainer = toHex(a2_100),
-                tertiaryAccent = toHex(a3_200),
+                tertiary = toHex(a3_200),
+                tertiaryContainer = toHex(a3_700),
+                onTertiaryContainer = toHex(a3_100),
                 surface = "#000000",
                 surfaceLow = toHex(surfaceLow),
                 surfaceContainer = toHex(surfaceContainer),
@@ -181,16 +200,16 @@ object MonetEngine {
                 onSurface = toHex(n1_50),
                 onSurfaceVariant = toHex(n2_200),
                 outline = toHex(n2_600),
-                outlineVariant = toHex(mix(n2_800, baseBlack, 0.30f)),
+                outlineVariant = toHex(mix(n2_800, baseBlack, 0.40f)),
                 error = "#F2B8B5",
                 onError = "#601410"
             )
         } else {
-            val surface = mix(n1_1000, n1_900, 0.42f)
-            val surfaceLow = mix(n1_900, surface, 0.25f)
-            val surfaceContainer = mix(n1_900, n2_800, 0.28f)
-            val surfaceHigh = mix(n1_900, n2_700, 0.36f)
-            val surfaceHighest = mix(n2_800, n2_700, 0.55f)
+            val surface = mix(n1_1000, mix(n1_900, a1_900, 0.10f), 0.46f)
+            val surfaceLow = mix(n1_900, a1_900, 0.10f)
+            val surfaceContainer = mix(n1_900, mix(n2_800, a1_800, 0.12f), 0.36f)
+            val surfaceHigh = mix(n1_900, mix(n2_700, a1_800, 0.15f), 0.44f)
+            val surfaceHighest = mix(n2_800, mix(n2_700, a1_700, 0.16f), 0.58f)
             MonetTokens(
                 isDark = true,
                 isAmoled = false,
@@ -201,7 +220,9 @@ object MonetEngine {
                 onPrimaryContainer = toHex(a1_100),
                 secondaryContainer = toHex(a2_700),
                 onSecondaryContainer = toHex(a2_100),
-                tertiaryAccent = toHex(a3_200),
+                tertiary = toHex(a3_200),
+                tertiaryContainer = toHex(a3_700),
+                onTertiaryContainer = toHex(a3_100),
                 surface = toHex(surface),
                 surfaceLow = toHex(surfaceLow),
                 surfaceContainer = toHex(surfaceContainer),
@@ -210,95 +231,101 @@ object MonetEngine {
                 onSurface = toHex(n1_50),
                 onSurfaceVariant = toHex(n2_200),
                 outline = toHex(n2_600),
-                outlineVariant = toHex(mix(n2_700, surface, 0.35f)),
+                outlineVariant = toHex(mix(n2_700, surface, 0.42f)),
                 error = "#F2B8B5",
                 onError = "#601410"
             )
         }
     }
 
-    fun fromSeedColor(seedColor: Int, isDark: Boolean, isAmoled: Boolean, isMono: Boolean = false): MonetTokens {
+    fun fromSeedColor(seedColor: Int, isDark: Boolean, isAmoled: Boolean): MonetTokens {
         val hsl = rgbToHsl(seedColor)
         val h = hsl[0]
-        val baseSat = if (isMono) 0.04f else max(0.32f, min(0.84f, hsl[1]))
-        val secSat = if (isMono) 0.03f else min(0.36f, baseSat * 0.45f)
-        val neutralSat = if (isMono) 0.02f else 0.14f
-        val tertiaryHue = (h + 52f) % 360f
+        val baseSat = max(0.42f, min(0.86f, hsl[1]))
+        val secSat = min(0.42f, baseSat * 0.50f)
+        val neutralSat = 0.22f
+        val tertiaryHue = (h + 44f) % 360f
 
         return if (!isDark) {
-            val primaryInt = hslToRgb(h, baseSat, 0.42f)
+            val primaryInt = hslToRgb(h, baseSat, 0.44f)
             val surfaceInt = hslToRgb(h, neutralSat, 0.985f)
             MonetTokens(
                 isDark = false,
                 isAmoled = false,
                 surfaceInt = surfaceInt,
                 primary = toHex(primaryInt),
-                onPrimary = if (relativeLuminance(primaryInt) > 0.42f) "#111114" else "#FFFFFF",
-                primaryContainer = toHex(hslToRgb(h, min(0.75f, baseSat * 0.85f), 0.90f)),
-                onPrimaryContainer = toHex(hslToRgb(h, min(0.80f, baseSat), 0.16f)),
+                onPrimary = if (relativeLuminance(primaryInt) > 0.44f) "#111116" else "#FFFFFF",
+                primaryContainer = toHex(hslToRgb(h, min(0.84f, baseSat * 0.92f), 0.90f)),
+                onPrimaryContainer = toHex(hslToRgb(h, min(0.86f, baseSat), 0.16f)),
                 secondaryContainer = toHex(hslToRgb(h, secSat, 0.89f)),
-                onSecondaryContainer = toHex(hslToRgb(h, secSat * 1.2f, 0.18f)),
-                tertiaryAccent = toHex(hslToRgb(tertiaryHue, baseSat * 0.8f, 0.44f)),
+                onSecondaryContainer = toHex(hslToRgb(h, secSat * 1.25f, 0.18f)),
+                tertiary = toHex(hslToRgb(tertiaryHue, baseSat * 0.82f, 0.44f)),
+                tertiaryContainer = toHex(hslToRgb(tertiaryHue, baseSat * 0.78f, 0.90f)),
+                onTertiaryContainer = toHex(hslToRgb(tertiaryHue, baseSat * 0.86f, 0.16f)),
                 surface = toHex(surfaceInt),
-                surfaceLow = toHex(hslToRgb(h, neutralSat, 0.955f)),
-                surfaceContainer = toHex(hslToRgb(h, neutralSat, 0.925f)),
-                surfaceHigh = toHex(hslToRgb(h, neutralSat, 0.89f)),
-                surfaceHighest = toHex(hslToRgb(h, neutralSat, 0.855f)),
-                onSurface = toHex(hslToRgb(h, neutralSat * 0.8f, 0.11f)),
-                onSurfaceVariant = toHex(hslToRgb(h, neutralSat, 0.32f)),
-                outline = toHex(hslToRgb(h, neutralSat, 0.48f)),
-                outlineVariant = toHex(hslToRgb(h, neutralSat, 0.81f)),
+                surfaceLow = toHex(hslToRgb(h, neutralSat * 1.05f, 0.955f)),
+                surfaceContainer = toHex(hslToRgb(h, neutralSat * 1.1f, 0.925f)),
+                surfaceHigh = toHex(hslToRgb(h, neutralSat * 1.15f, 0.89f)),
+                surfaceHighest = toHex(hslToRgb(h, neutralSat * 1.15f, 0.855f)),
+                onSurface = toHex(hslToRgb(h, neutralSat * 0.75f, 0.11f)),
+                onSurfaceVariant = toHex(hslToRgb(h, neutralSat * 0.9f, 0.34f)),
+                outline = toHex(hslToRgb(h, neutralSat * 0.85f, 0.50f)),
+                outlineVariant = toHex(hslToRgb(h, neutralSat * 0.85f, 0.84f)),
                 error = "#B3261E",
                 onError = "#FFFFFF"
             )
         } else if (isAmoled) {
-            val primaryInt = hslToRgb(h, min(0.85f, baseSat * 0.95f), 0.78f)
+            val primaryInt = hslToRgb(h, min(0.88f, baseSat * 0.98f), 0.78f)
             MonetTokens(
                 isDark = true,
                 isAmoled = true,
                 surfaceInt = 0xFF000000.toInt(),
                 primary = toHex(primaryInt),
-                onPrimary = toHex(hslToRgb(h, baseSat, 0.17f)),
-                primaryContainer = toHex(hslToRgb(h, min(0.68f, baseSat * 0.80f), 0.27f)),
-                onPrimaryContainer = toHex(hslToRgb(h, min(0.80f, baseSat * 0.90f), 0.92f)),
+                onPrimary = toHex(hslToRgb(h, baseSat, 0.16f)),
+                primaryContainer = toHex(hslToRgb(h, min(0.76f, baseSat * 0.86f), 0.28f)),
+                onPrimaryContainer = toHex(hslToRgb(h, min(0.88f, baseSat * 0.95f), 0.93f)),
                 secondaryContainer = toHex(hslToRgb(h, secSat, 0.22f)),
-                onSecondaryContainer = toHex(hslToRgb(h, secSat, 0.90f)),
-                tertiaryAccent = toHex(hslToRgb(tertiaryHue, baseSat * 0.78f, 0.76f)),
+                onSecondaryContainer = toHex(hslToRgb(h, secSat * 1.1f, 0.90f)),
+                tertiary = toHex(hslToRgb(tertiaryHue, baseSat * 0.84f, 0.77f)),
+                tertiaryContainer = toHex(hslToRgb(tertiaryHue, baseSat * 0.72f, 0.27f)),
+                onTertiaryContainer = toHex(hslToRgb(tertiaryHue, baseSat * 0.86f, 0.92f)),
                 surface = "#000000",
-                surfaceLow = toHex(hslToRgb(h, neutralSat, 0.045f)),
-                surfaceContainer = toHex(hslToRgb(h, neutralSat, 0.08f)),
-                surfaceHigh = toHex(hslToRgb(h, neutralSat, 0.125f)),
-                surfaceHighest = toHex(hslToRgb(h, neutralSat, 0.17f)),
-                onSurface = toHex(hslToRgb(h, neutralSat * 0.5f, 0.92f)),
-                onSurfaceVariant = toHex(hslToRgb(h, neutralSat, 0.75f)),
-                outline = toHex(hslToRgb(h, neutralSat, 0.55f)),
-                outlineVariant = toHex(hslToRgb(h, neutralSat, 0.16f)),
+                surfaceLow = toHex(hslToRgb(h, neutralSat, 0.055f)),
+                surfaceContainer = toHex(hslToRgb(h, neutralSat, 0.095f)),
+                surfaceHigh = toHex(hslToRgb(h, neutralSat, 0.14f)),
+                surfaceHighest = toHex(hslToRgb(h, neutralSat, 0.185f)),
+                onSurface = toHex(hslToRgb(h, neutralSat * 0.55f, 0.93f)),
+                onSurfaceVariant = toHex(hslToRgb(h, neutralSat * 0.8f, 0.76f)),
+                outline = toHex(hslToRgb(h, neutralSat * 0.8f, 0.54f)),
+                outlineVariant = toHex(hslToRgb(h, neutralSat * 0.8f, 0.19f)),
                 error = "#F2B8B5",
                 onError = "#601410"
             )
         } else {
-            val surfaceInt = hslToRgb(h, neutralSat, 0.08f)
-            val primaryInt = hslToRgb(h, min(0.85f, baseSat * 0.95f), 0.78f)
+            val surfaceInt = hslToRgb(h, neutralSat, 0.085f)
+            val primaryInt = hslToRgb(h, min(0.88f, baseSat * 0.98f), 0.78f)
             MonetTokens(
                 isDark = true,
                 isAmoled = false,
                 surfaceInt = surfaceInt,
                 primary = toHex(primaryInt),
-                onPrimary = toHex(hslToRgb(h, baseSat, 0.18f)),
-                primaryContainer = toHex(hslToRgb(h, min(0.68f, baseSat * 0.80f), 0.30f)),
-                onPrimaryContainer = toHex(hslToRgb(h, min(0.80f, baseSat * 0.90f), 0.92f)),
+                onPrimary = toHex(hslToRgb(h, baseSat, 0.17f)),
+                primaryContainer = toHex(hslToRgb(h, min(0.76f, baseSat * 0.86f), 0.30f)),
+                onPrimaryContainer = toHex(hslToRgb(h, min(0.88f, baseSat * 0.95f), 0.93f)),
                 secondaryContainer = toHex(hslToRgb(h, secSat, 0.25f)),
-                onSecondaryContainer = toHex(hslToRgb(h, secSat, 0.90f)),
-                tertiaryAccent = toHex(hslToRgb(tertiaryHue, baseSat * 0.78f, 0.76f)),
+                onSecondaryContainer = toHex(hslToRgb(h, secSat * 1.1f, 0.90f)),
+                tertiary = toHex(hslToRgb(tertiaryHue, baseSat * 0.84f, 0.77f)),
+                tertiaryContainer = toHex(hslToRgb(tertiaryHue, baseSat * 0.72f, 0.29f)),
+                onTertiaryContainer = toHex(hslToRgb(tertiaryHue, baseSat * 0.86f, 0.92f)),
                 surface = toHex(surfaceInt),
-                surfaceLow = toHex(hslToRgb(h, neutralSat, 0.11f)),
-                surfaceContainer = toHex(hslToRgb(h, neutralSat, 0.145f)),
-                surfaceHigh = toHex(hslToRgb(h, neutralSat, 0.185f)),
-                surfaceHighest = toHex(hslToRgb(h, neutralSat, 0.225f)),
-                onSurface = toHex(hslToRgb(h, neutralSat * 0.5f, 0.92f)),
-                onSurfaceVariant = toHex(hslToRgb(h, neutralSat, 0.76f)),
-                outline = toHex(hslToRgb(h, neutralSat, 0.56f)),
-                outlineVariant = toHex(hslToRgb(h, neutralSat, 0.26f)),
+                surfaceLow = toHex(hslToRgb(h, neutralSat, 0.12f)),
+                surfaceContainer = toHex(hslToRgb(h, neutralSat, 0.155f)),
+                surfaceHigh = toHex(hslToRgb(h, neutralSat, 0.195f)),
+                surfaceHighest = toHex(hslToRgb(h, neutralSat, 0.24f)),
+                onSurface = toHex(hslToRgb(h, neutralSat * 0.55f, 0.93f)),
+                onSurfaceVariant = toHex(hslToRgb(h, neutralSat * 0.8f, 0.77f)),
+                outline = toHex(hslToRgb(h, neutralSat * 0.8f, 0.56f)),
+                outlineVariant = toHex(hslToRgb(h, neutralSat * 0.8f, 0.26f)),
                 error = "#F2B8B5",
                 onError = "#601410"
             )
