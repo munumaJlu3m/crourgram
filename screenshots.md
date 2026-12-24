@@ -2,26 +2,34 @@
 
 All screenshots below were captured directly from `crourgram-emulator-release.apk` running on the Android 15 (`x86_64`) emulator.
 
-## Login Screen (Light, Dynamic Monet)
+## Login Screen (Light, System Monet, Snow)
 
-![Login Light](assets/screenshots/01_login_light.png)
+![Login Light](assets/screenshots/01_login_light_cobalt.png)
 
-## Appearance Panel (Light, Dynamic Monet)
+## Settings (Light, System Monet, Live Preview)
 
-![Mod Settings Light](assets/screenshots/02_mod_settings_light.png)
+![Settings Light](assets/screenshots/02_settings_light_cobalt.png)
 
-## Appearance Panel (Dark, Lavender)
+## Settings (AMOLED, Mint)
 
-![Mod Settings Dark](assets/screenshots/03_mod_settings_dark.png)
+![Settings AMOLED Mint](assets/screenshots/03_settings_amoled_mint.png)
 
-## Appearance Panel (AMOLED, Sage)
+## Weather & Shapes (Dark, Coral)
 
-![Mod Settings AMOLED](assets/screenshots/04_mod_settings_amoled.png)
+![Weather and Layout](assets/screenshots/04_settings_dark_coral_layout.png)
 
-## Login Screen (AMOLED, Sage)
+## Login Screen (Dark, Coral, Tonal Gradient)
 
-![Login AMOLED](assets/screenshots/05_login_amoled.png)
+![Dark Coral Login](assets/screenshots/05_login_dark_coral.png)
 
-## QR Login (AMOLED, Sage)
+## Font, Text Size & Interface Switches (Dark)
 
-![QR AMOLED](assets/screenshots/06_qr_amoled.png)
+![Interface Switches](assets/screenshots/06_settings_interface_switches.png)
+
+## QR Login (Dark, System Monet)
+
+![QR Login Dark](assets/screenshots/07_qr_dark_system.png)
+
+## Settings (Dark, System Monet)
+
+![Settings Dark Monet](assets/screenshots/08_settings_dark_system.png)
